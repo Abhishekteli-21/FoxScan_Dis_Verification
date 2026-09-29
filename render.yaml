@@ -1,0 +1,24 @@
+# Render Blueprint for the FoxScan FastAPI backend.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repo.
+# The two API keys are marked "sync: false", so Render will PROMPT you to paste
+# them in the dashboard. They are never stored in this file or in git.
+services:
+  - type: web
+    name: foxscan-backend
+    runtime: python
+    plan: free
+    region: singapore          # closest free region to India -> lower latency
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: FOXSCAN_ENGINE
+        value: google
+      - key: FOXSCAN_USE_PLACES
+        value: "true"
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false            # paste in Render dashboard (secret)
+      - key: GEMINI_API_KEY
+        sync: false            # paste in Render dashboard (secret)

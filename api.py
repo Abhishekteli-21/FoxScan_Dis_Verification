@@ -19,7 +19,8 @@ from fastapi.responses import FileResponse, StreamingResponse
 from foxscan import analyze, config, excel_writer, usage
 
 app = FastAPI(title="FoxScan Distance Verification API")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
+                   allow_headers=["*"], expose_headers=["Content-Disposition"])
 
 JOBS: dict[str, dict] = {}
 

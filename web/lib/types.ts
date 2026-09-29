@@ -27,4 +27,4 @@ export interface RunResult {
   };
   engineers: Engineer[];
 }
-export interface Credits { used: number; limit: number; left: number; places: number; gemini: number; }
+export interface Credits { used: number; limit: number; left: number; unit: string; }

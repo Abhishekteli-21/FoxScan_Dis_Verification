@@ -150,8 +150,6 @@ def _cross_checks(legs) -> None:
                 if "repeat_inconsistent" not in l["reasons"]:
                     l["reasons"].append("repeat_inconsistent")
                 l["needs_review"] = True
-                if l["flag"] == "none":
-                    l["flag"] = "minor"
 
 
 def _build_run(engineers) -> dict:

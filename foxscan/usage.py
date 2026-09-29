@@ -68,11 +68,24 @@ def month() -> dict:
     return out
 
 
+# One credit = one Excel sheet. These are the rough API calls a typical ~100-leg
+# sheet consumes (from real runs); used only to convert raw usage into sheets.
+GEO_PER_SHEET = 90
+ROUTE_PER_SHEET = 100
+PLACES_PER_SHEET = 35
+PLACES_FREE_MONTH = 5000
+
+
 def credits():
-    """Single monthly-credit view. The FREE tier is 10,000 / MONTH per API
-    (Geocoding, Routes); 5,000/day is only our safety cap. We report the
-    most-consumed API this month against the monthly free limit."""
+    """Return the month's usage as SHEET-credits (1 credit ~= 1 sheet).
+    We convert raw geocoding/routing/Places calls into sheet-equivalents against
+    the tightest monthly free limit, so the number reads as 'sheets left'."""
     m = month()
-    used = max(m.get("geocode", 0), m.get("routes", 0))
-    return {"used": used, "limit": FREE_MONTH, "left": max(FREE_MONTH - used, 0),
-            "places": m.get("places", 0), "gemini": m.get("gemini", 0)}
+    cap = min(FREE_MONTH // GEO_PER_SHEET, FREE_MONTH // ROUTE_PER_SHEET,
+              PLACES_FREE_MONTH // PLACES_PER_SHEET)
+    used = max(m.get("geocode", 0) / GEO_PER_SHEET,
+               m.get("routes", 0) / ROUTE_PER_SHEET,
+               m.get("places", 0) / PLACES_PER_SHEET)
+    used = round(used, 1)
+    return {"used": used, "limit": cap, "left": round(max(cap - used, 0), 1),
+            "unit": "sheet"}
