@@ -1,9 +1,14 @@
 import type { RunResult, Credits } from "./types";
 
-// In production (Vercel) set NEXT_PUBLIC_API_BASE to the Render backend URL,
-// e.g. https://foxscan-backend.onrender.com — the browser then calls it directly.
-// Left empty for local dev, where next.config.ts proxies /api -> the local backend.
-const BASE = process.env.NEXT_PUBLIC_API_BASE || "";
+// Backend base URL the browser calls:
+//  - NEXT_PUBLIC_API_BASE (Vercel env var) always wins, if set.
+//  - On localhost (local dev) -> "" so next.config.ts proxies /api to the local backend.
+//  - On any deployed host (e.g. *.vercel.app) -> the Render backend directly.
+const RENDER_BACKEND = "https://foxscan-backend-tb4c.onrender.com";
+const isLocalHost =
+  typeof window !== "undefined" &&
+  /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
+const BASE = process.env.NEXT_PUBLIC_API_BASE || (isLocalHost ? "" : RENDER_BACKEND);
 
 export async function getCredits(): Promise<Credits | null> {
   try {
