@@ -1,0 +1,6 @@
+streamlit>=1.54
+openpyxl>=3.1
+pandas>=2.0
+# Geocoding/routing use only the Python standard library (urllib) + these HTTP APIs:
+#   Google Geocoding API, Google Routes API, Gemini API   (keys in .env)
+#   free fallback: OpenStreetMap Photon / Nominatim / OSRM
