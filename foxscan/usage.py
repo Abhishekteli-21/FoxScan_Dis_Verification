@@ -66,3 +66,13 @@ def month() -> dict:
             for k, v in kinds.items():
                 out[k] = out.get(k, 0) + v
     return out
+
+
+def credits():
+    """Single monthly-credit view. The FREE tier is 10,000 / MONTH per API
+    (Geocoding, Routes); 5,000/day is only our safety cap. We report the
+    most-consumed API this month against the monthly free limit."""
+    m = month()
+    used = max(m.get("geocode", 0), m.get("routes", 0))
+    return {"used": used, "limit": FREE_MONTH, "left": max(FREE_MONTH - used, 0),
+            "places": m.get("places", 0), "gemini": m.get("gemini", 0)}
