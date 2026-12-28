@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Credits, RunResult } from "@/lib/types";
-import { getCredits, pollJob, startProcess, saveDownload } from "@/lib/api";
+import { getCredits, pollJob, startProcess, saveDownload, checkHealth } from "@/lib/api";
 import { demoResult } from "@/lib/demo";
 import Sidebar, { type View } from "@/components/Sidebar";
 import UploadView from "@/components/UploadView";
@@ -31,6 +31,7 @@ export default function Page() {
   const [sel, setSel] = useState(0);
   const [jobId, setJobId] = useState("");
   const [navOpen, setNavOpen] = useState(false);
+  const [waking, setWaking] = useState(false);
   const jobRef = useRef("");
 
   const toast = useCallback((kind: Toast["kind"], msg: string) => {
@@ -39,7 +40,31 @@ export default function Page() {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5200);
   }, []);
 
-  useEffect(() => { getCredits().then(setCredits); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      // Warm the backend. Already up -> no banner. Asleep (free tier) -> show a
+      // "waking up" state and wait out the ~30-40s cold start, then load credits.
+      if (await checkHealth(4000)) {
+        const c = await getCredits();
+        if (!cancelled && c) setCredits(c);
+        return;
+      }
+      if (cancelled) return;
+      setWaking(true);
+      for (let i = 0; i < 3 && !cancelled; i++) {
+        if (await checkHealth(55000)) {
+          if (cancelled) return;
+          setWaking(false);
+          const c = await getCredits();
+          if (!cancelled && c) setCredits(c);
+          return;
+        }
+      }
+      if (!cancelled) setWaking(false);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -138,6 +163,12 @@ export default function Page() {
         </header>
 
         <div className="content">
+          {waking ? (
+            <div className="notice slim" role="status" aria-live="polite">
+              <span className="wspin" aria-hidden="true" />
+              <span><b>Starting the server…</b> The first visit after a quiet spell takes about 30 seconds while it wakes up. This page updates on its own.</span>
+            </div>
+          ) : null}
           <div className="notice slim">
             <IcAlert width={17} height={17} />
             <span><b>Results live in this browser only.</b> Refreshing or closing this tab clears them. Download the reports before you leave.</span>

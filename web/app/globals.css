@@ -81,6 +81,7 @@ button{font-family:inherit}
 .notice svg{flex:0 0 auto;margin-top:1px;color:var(--amber)}
 .notice b{color:var(--ink)}
 .notice.slim{padding:11px 15px;margin-bottom:16px}
+.wspin{width:15px;height:15px;border:2px solid var(--line);border-top-color:var(--amber);border-radius:99px;animation:spin .7s linear infinite;flex:0 0 auto;margin-top:1px}
 
 /* ============ WORKSPACE ============ */
 .work{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.95fr);gap:22px;align-items:start;margin-top:2px}

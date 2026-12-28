@@ -10,6 +10,18 @@ const isLocalHost =
   /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(window.location.hostname);
 const BASE = process.env.NEXT_PUBLIC_API_BASE || (isLocalHost ? "" : RENDER_BACKEND);
 
+// Render's free backend sleeps after ~15 min idle; the first request then takes
+// ~30-40s to wake it. Probe /api/health so the UI can show a "waking up" state
+// instead of looking frozen. Resolves true once the API answers.
+export async function checkHealth(timeoutMs = 50000): Promise<boolean> {
+  try {
+    const r = await fetch(`${BASE}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function getCredits(): Promise<Credits | null> {
   try {
     const r = await fetch(`${BASE}/api/credits`, { cache: "no-store" });
