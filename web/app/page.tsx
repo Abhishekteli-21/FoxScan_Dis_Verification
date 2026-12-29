@@ -40,31 +40,31 @@ export default function Page() {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 5200);
   }, []);
 
+  // Wake the Render free-tier backend (asleep after ~15 min idle). A cold request
+  // may FAIL FAST (edge 429, no CORS) or HANG ~30-40s, so keep the "waking up"
+  // banner up and retry through both for ~90s until the API answers.
+  const ensureAwake = useCallback(async (): Promise<boolean> => {
+    if (await checkHealth(4000)) return true;            // already warm -> no banner
+    setWaking(true);
+    const deadline = Date.now() + 90000;
+    try {
+      while (Date.now() < deadline) {
+        if (await checkHealth(45000)) return true;
+        await new Promise((r) => setTimeout(r, 3000));   // pause before retry (fast-fail case)
+      }
+      return false;
+    } finally {
+      setWaking(false);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      // Warm the backend. Already up -> no banner. Asleep (free tier) -> show a
-      // "waking up" state and wait out the ~30-40s cold start, then load credits.
-      if (await checkHealth(4000)) {
-        const c = await getCredits();
-        if (!cancelled && c) setCredits(c);
-        return;
-      }
-      if (cancelled) return;
-      setWaking(true);
-      for (let i = 0; i < 3 && !cancelled; i++) {
-        if (await checkHealth(55000)) {
-          if (cancelled) return;
-          setWaking(false);
-          const c = await getCredits();
-          if (!cancelled && c) setCredits(c);
-          return;
-        }
-      }
-      if (!cancelled) setWaking(false);
-    })();
+    ensureAwake().then((ok) => {
+      if (ok && !cancelled) getCredits().then((c) => c && setCredits(c));
+    });
     return () => { cancelled = true; };
-  }, []);
+  }, [ensureAwake]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -100,6 +100,12 @@ export default function Page() {
   const run = async () => {
     if (!files.length) return;
     setPhase("processing"); setResult(null);
+    setProgress({ done: 0, total: files.length, msg: "Waking the server if it has been idle\u2026" });
+    if (!(await ensureAwake())) {
+      setPhase("error");
+      toast("error", "The server didn't wake up in time. Give it a few seconds and try again.");
+      return;
+    }
     setProgress({ done: 0, total: files.length, msg: "Uploading the sheets" });
     try {
       const id = await startProcess(files, threshold);
